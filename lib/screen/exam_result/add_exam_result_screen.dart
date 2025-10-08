@@ -1,0 +1,215 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:lab7/model/student_model.dart';
+
+String ipA = '192.168.31.33'; // ipconf
+
+class AddExamresultScreen extends StatefulWidget {
+  const AddExamresultScreen({super.key});
+  @override
+  State<AddExamresultScreen> createState() => _AddExamresultScreen();
+}
+
+class _AddExamresultScreen extends State<AddExamresultScreen> {
+  List<Student> studentsList = [];
+  List<Course> courseList = [];
+
+  String? selectedStudentId;
+  String? selectedCourseId;
+  TextEditingController examPointController = TextEditingController();
+  Future<void> _loadStudents() async {
+    final students = await fetchStudents();
+    setState(() {
+      studentsList = students;
+      if (studentsList.isNotEmpty) {
+        selectedStudentId = studentsList[0].studentId;
+      }
+    });
+  }
+
+  Future<void> _loadCourses() async {
+    final courses = await fetchCourse();
+    setState(() {
+      courseList = courses;
+      if (courseList.isNotEmpty) {
+        selectedCourseId = courseList[0].courseId;
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    print("initState"); // for test
+    super.initState();
+    _loadStudents();
+    _loadCourses();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Add Exam Result'),
+        actions: [
+          IconButton(
+            onPressed: () async {
+              if (selectedStudentId == null ||
+                  selectedCourseId == null ||
+                  examPointController.text.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('กรุณากรอกข้อมูลให้ครบถ้วน')),
+                );
+                return;
+              }
+
+              try {
+                int rt = await addExamResult(
+                
+                     selectedStudentId!,
+                     selectedCourseId!,
+                     examPointController.text,
+                  
+                );
+                if (rt != 0) {
+                  Navigator.pop(context);
+                }
+              } catch (e) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text('Error: $e')));
+              }
+            },
+            icon: const Icon(Icons.save),
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            // Dropdown เลือกนักเรียน
+            DropdownButtonFormField<String>(
+              value: selectedStudentId,
+              decoration: const InputDecoration(
+                labelText: 'Student',
+                border: OutlineInputBorder(),
+              ),
+              items: studentsList.map((Student student) {
+                return DropdownMenuItem<String>(
+                  value: student.studentId,
+                  child: Text('${student.studentId} - ${student.studentName}'),
+                );
+              }).toList(),
+              onChanged: (String? value) {
+                setState(() {
+                  selectedStudentId = value;
+                });
+              },
+            ),
+            const SizedBox(height: 16),
+
+            // Dropdown เลือกรายวิชา
+            DropdownButtonFormField<String>(
+              value: selectedCourseId,
+              decoration: const InputDecoration(
+                labelText: 'Course',
+                border: OutlineInputBorder(),
+              ),
+              items: courseList.map((Course course) {
+                return DropdownMenuItem<String>(
+                  value: course.courseId,
+                  child: Text('${course.courseId} - ${course.courseName}'),
+                );
+              }).toList(),
+              onChanged: (String? value) {
+                setState(() {
+                  selectedCourseId = value;
+                });
+              },
+            ),
+            const SizedBox(height: 16),
+
+            // TextField คะแนน
+            TextField(
+              controller: examPointController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                labelText: 'Exam Point',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<int> addExamResult(String studentId, String courseId, String examPoint) async {
+  final response = await http.post(
+    Uri.parse('http://${ipA}:80/api/examresult.php'),
+    headers: <String, String>{
+      'Content-Type': 'application/json; charset=UTF-8',
+    },
+    body: jsonEncode(<String, String>{
+      'student_id': studentId,
+      'course_id': courseId,
+      'point': examPoint,
+    }),
+  );
+  if (response.statusCode == 200) {
+    // If the server did return a 200 OK response,
+    // then parse the JSON.
+    return response.statusCode;
+  } else {
+    // If the server did not return a 200 OK response,
+    // then throw an exception.
+    print('id : ${studentId}');
+    print('courseid : ${courseId}');
+    print('examPoint : ${examPoint}');
+    print("Status: ${response.statusCode}");
+    print("Body: ${response.body}");
+    throw Exception('Failed to update exam.');
+  }
+}
+
+Future<List<Student>> fetchStudents() async {
+  final response = await http.get(
+    Uri.parse('http://${ipA}:80/api/student.php'),
+  );
+
+  if (response.statusCode == 200) {
+    // ใช้ compute เพื่อแปลง JSON ใน isolate แยก (ทำงาน background)
+    return compute(parseStudents, response.body);
+  } else {
+    throw Exception('Failed to load Student');
+  }
+}
+
+// ฟังก์ชันแปลง JSON String → List<Student>
+List<Student> parseStudents(String responseBody) {
+  final parsed = jsonDecode(responseBody).cast<Map<String, dynamic>>();
+  return parsed.map<Student>((json) => Student.fromJson(json)).toList();
+}
+
+Future<List<Course>> fetchCourse() async {
+  final response = await http.get(
+    Uri.parse('http://$ipA:80/api/course.php'), // ✅ แก้จาก student.php
+  );
+
+  if (response.statusCode == 200) {
+    // ใช้ compute เพื่อแปลง JSON ใน isolate แยก (ทำงาน background)
+    return compute(parseCourse, response.body);
+  } else {
+    
+    throw Exception('Failed to load Course (Status: ${response.statusCode})');
+  }
+}
+
+// ฟังก์ชันแปลง JSON String → List<Course>
+List<Course> parseCourse(String responseBody) {
+  final parsed = jsonDecode(responseBody).cast<Map<String, dynamic>>();
+  return parsed.map<Course>((json) => Course.fromJson(json)).toList();
+}
