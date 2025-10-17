@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7/model/student_model.dart';
+import 'package:lab7_103/model/student.dart';
+import 'package:lab7_103/model/course.dart';
+import 'package:lab7_103/model/exam_result.dart';
 
-String ipA = '192.168.31.33'; // ipconf
+String ipA = '10.10.50.95'; // ipconf
+
 
 class AddExamresultScreen extends StatefulWidget {
   const AddExamresultScreen({super.key});
@@ -16,15 +19,15 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
   List<Student> studentsList = [];
   List<Course> courseList = [];
 
-  String? selectedStudentId;
-  String? selectedCourseId;
+  String? selectedstudentCode;
+  String? selectedcourseCode;
   TextEditingController examPointController = TextEditingController();
   Future<void> _loadStudents() async {
     final students = await fetchStudents();
     setState(() {
       studentsList = students;
       if (studentsList.isNotEmpty) {
-        selectedStudentId = studentsList[0].studentId;
+        selectedstudentCode = studentsList[0].studentCode;
       }
     });
   }
@@ -34,7 +37,7 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
     setState(() {
       courseList = courses;
       if (courseList.isNotEmpty) {
-        selectedCourseId = courseList[0].courseId;
+        selectedcourseCode = courseList[0].courseCode;
       }
     });
   }
@@ -55,8 +58,8 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
         actions: [
           IconButton(
             onPressed: () async {
-              if (selectedStudentId == null ||
-                  selectedCourseId == null ||
+              if (selectedstudentCode == null ||
+                  selectedcourseCode == null ||
                   examPointController.text.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('กรุณากรอกข้อมูลให้ครบถ้วน')),
@@ -67,8 +70,8 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
               try {
                 int rt = await addExamResult(
                 
-                     selectedStudentId!,
-                     selectedCourseId!,
+                     selectedstudentCode!,
+                     selectedcourseCode!,
                      examPointController.text,
                   
                 );
@@ -91,20 +94,20 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
           children: [
             // Dropdown เลือกนักเรียน
             DropdownButtonFormField<String>(
-              value: selectedStudentId,
+              value: selectedstudentCode,
               decoration: const InputDecoration(
                 labelText: 'Student',
                 border: OutlineInputBorder(),
               ),
               items: studentsList.map((Student student) {
                 return DropdownMenuItem<String>(
-                  value: student.studentId,
-                  child: Text('${student.studentId} - ${student.studentName}'),
+                  value: student.studentCode,
+                  child: Text('${student.studentCode} - ${student.studentName}'),
                 );
               }).toList(),
               onChanged: (String? value) {
                 setState(() {
-                  selectedStudentId = value;
+                  selectedstudentCode = value;
                 });
               },
             ),
@@ -112,20 +115,20 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
 
             // Dropdown เลือกรายวิชา
             DropdownButtonFormField<String>(
-              value: selectedCourseId,
+              value: selectedcourseCode,
               decoration: const InputDecoration(
                 labelText: 'Course',
                 border: OutlineInputBorder(),
               ),
               items: courseList.map((Course course) {
                 return DropdownMenuItem<String>(
-                  value: course.courseId,
-                  child: Text('${course.courseId} - ${course.courseName}'),
+                  value: course.courseCode,
+                  child: Text('${course.courseCode} - ${course.courseName}'),
                 );
               }).toList(),
               onChanged: (String? value) {
                 setState(() {
-                  selectedCourseId = value;
+                  selectedcourseCode = value;
                 });
               },
             ),
@@ -147,15 +150,15 @@ class _AddExamresultScreen extends State<AddExamresultScreen> {
   }
 }
 
-Future<int> addExamResult(String studentId, String courseId, String examPoint) async {
+Future<int> addExamResult(String studentCode, String courseCode, String examPoint) async {
   final response = await http.post(
     Uri.parse('http://${ipA}:80/api/examresult.php'),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'student_id': studentId,
-      'course_id': courseId,
+      'student_id': studentCode,
+      'course_id': courseCode,
       'point': examPoint,
     }),
   );
@@ -166,8 +169,8 @@ Future<int> addExamResult(String studentId, String courseId, String examPoint) a
   } else {
     // If the server did not return a 200 OK response,
     // then throw an exception.
-    print('id : ${studentId}');
-    print('courseid : ${courseId}');
+    print('id : ${studentCode}');
+    print('courseCode : ${courseCode}');
     print('examPoint : ${examPoint}');
     print("Status: ${response.statusCode}");
     print("Body: ${response.body}");

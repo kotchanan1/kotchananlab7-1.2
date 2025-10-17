@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:lab7/model/student_model.dart';
+import 'package:lab7_103/model/course.dart';
 import 'package:http/http.dart' as http;
 
-String ipA = '192.168.31.33'; // ipconf
+String ipA = '10.10.50.95'; // ipconf
+
+
 
 class EditCourseScreen extends StatefulWidget {
   final Course? course;
@@ -24,9 +26,9 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
     print("initState");
     super.initState();
     course = widget.course!;
-    codeController.text = course!.courseId;
+    codeController.text = course!.courseCode;
     nameController.text = course!.courseName;
-    creditController.text = course!.courseCredit; // ✅ ใส่ค่า credit
+    creditController.text = course!.credit; // ✅ ใส่ค่า credit
   }
 
   @override
@@ -39,9 +41,9 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
             onPressed: () async {
               int rt = await updateCourse( // ✅ แก้จาก updateStudent
                 Course(
-                  courseId: course!.courseId,
+                  courseCode: course!.courseCode,
                   courseName: nameController.text,
-                  courseCredit: creditController.text, // ✅ เปลี่ยนเป็น creditController.text
+                  credit: creditController.text, // ✅ เปลี่ยนเป็น creditController.text
                 ),
               );
               if (rt != 0) {
@@ -93,14 +95,14 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
 // ✅ แก้ฟังก์ชันให้เป็น updateCourse แทน updateStudent
 Future<int> updateCourse(Course course) async {
   final response = await http.put(
-    Uri.parse('http://$ipA:80/api/course.php?course_key=${course.courseId}'), // ✅ แก้ endpoint
+    Uri.parse('http://$ipA:80/api/course.php?course_key=${course.courseCode}'), // ✅ แก้ endpoint
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'course_id': course.courseId,       // ✅ แก้ field names
+      'course_id': course.courseCode,       // ✅ แก้ field names
       'course_name': course.courseName,
-      'course_credit': course.courseCredit,
+      'course_credit': course.credit,
     }),
   );
   if (response.statusCode == 200) {

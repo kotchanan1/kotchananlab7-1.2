@@ -1,7 +1,7 @@
 class Course {
   final String courseCode;
   final String courseName;
-  final int credit;
+  final String credit;
 
   Course({
     required this.courseCode,
@@ -13,7 +13,7 @@ class Course {
     return Course(
       courseCode: json['course_code'],
       courseName: json['course_name'],
-      credit: int.parse(json['credit'].toString()),
+      credit: json['credit'],
     );
   }
 }

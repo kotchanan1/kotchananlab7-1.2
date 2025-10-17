@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7/model/student_model.dart';
-import 'package:lab7/app_screen/exam_result/edit_examResult_screen.dart';
-import 'package:lab7/app_screen/exam_result/add_examResult_screen.dart';
+import 'package:lab7_103/model/student.dart';
+import 'package:lab7_103/model/course.dart';
+import 'package:lab7_103/model/exam_result.dart';
+import 'package:lab7_103/screen/exam_result/add_exam_result_screen.dart';
+import 'package:lab7_103/screen/exam_result/edit_exam_result_screen.dart';
 
-String ipA = '192.168.31.33'; // ipconf
+String ipA = '10.10.50.95'; // ipconf
+
 
 class ExamresultScreen extends StatefulWidget {
   static const routeName = '/examresult';
@@ -21,7 +24,7 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
   Future<List<ExamResult>>? examResultFuture; // ✅ เริ่มต้นเป็น null
   
   List<Course> courseList = [];
-  String? selectedCourseId; // ✅ Course ที่เลือกจาก Dropdown
+  String? selectedcourseCode; // ✅ Course ที่เลือกจาก Dropdown
   bool isLoadingCourse = true;
 
   @override
@@ -40,8 +43,8 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
         isLoadingCourse = false;
         // ตั้งค่า default เป็น course แรก (ถ้ามี)
         if (courseList.isNotEmpty) {
-          selectedCourseId = courseList[0].courseId;
-          _loadExamResults(selectedCourseId!);
+          selectedcourseCode = courseList[0].courseCode;
+          _loadExamResults(selectedcourseCode!);
         }
       });
     } catch (e) {
@@ -53,15 +56,15 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
   }
 
   // โหลดผลสอบตาม course_id
-  void _loadExamResults(String courseId) {
+  void _loadExamResults(String courseCode) {
     setState(() {
-      examResultFuture = fetchExamResultByCourse(courseId);
+      examResultFuture = fetchExamResultByCourse(courseCode);
     });
   }
 
   void _refreshData() {
-    if (selectedCourseId != null) {
-      _loadExamResults(selectedCourseId!);
+    if (selectedcourseCode != null) {
+      _loadExamResults(selectedcourseCode!);
     }
   }
 
@@ -124,7 +127,7 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: selectedCourseId,
+                              value: selectedcourseCode,
                               isExpanded: true,
                               decoration: const InputDecoration(
                                 border: OutlineInputBorder(),
@@ -137,9 +140,9 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
                               ),
                               items: courseList.map((Course course) {
                                 return DropdownMenuItem<String>(
-                                  value: course.courseId,
+                                  value: course.courseCode,
                                   child: Text(
-                                    '${course.courseId} - ${course.courseName}',
+                                    '${course.courseCode} - ${course.courseName}',
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 );
@@ -147,7 +150,7 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
                               onChanged: (String? newValue) {
                                 if (newValue != null) {
                                   setState(() {
-                                    selectedCourseId = newValue;
+                                    selectedcourseCode = newValue;
                                   });
                                   _loadExamResults(newValue); // ✅ โหลดข้อมูลใหม่
                                 }
@@ -224,9 +227,9 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
                                   final result = results[index];
 
                                   return ListTile(
-                                    title: Text(result.studentName),
+                                    // title: Text(result.studentCode),
                                     subtitle: Text(
-                                      'รหัส: ${result.studentId} | คะแนน: ${result.examPoint}',
+                                      'รหัส: ${result.studentCode} | คะแนน: ${result.examScore}',
                                     ),
                                     trailing: Wrap(
                                       children: [
@@ -261,7 +264,7 @@ class _ExamresultScreenState extends State<ExamresultScreen> {
                                                   AlertDialog(
                                                 title: const Text('Confirm Delete'),
                                                 content: Text(
-                                                  "Do you want to delete exam result of: ${result.studentId}?",
+                                                  "Do you want to delete exam result of: ${result.studentCode}?",
                                                 ),
                                                 actions: <Widget>[
                                                   TextButton(
@@ -387,9 +390,9 @@ List<Course> parseCourse(String responseBody) {
 }
 
 // ✅ ฟังก์ชันดึงผลสอบตาม course_id
-Future<List<ExamResult>> fetchExamResultByCourse(String courseId) async {
+Future<List<ExamResult>> fetchExamResultByCourse(String courseCode) async {
   final response = await http.get(
-    Uri.parse('http://$ipA:80/api/examresult.php?course_id=$courseId'), // ✅ ส่ง course_id
+    Uri.parse('http://$ipA:80/api/examresult.php?course_id=$courseCode'), // ✅ ส่ง course_id
   );
 
   if (response.statusCode == 200) {
@@ -399,7 +402,7 @@ Future<List<ExamResult>> fetchExamResultByCourse(String courseId) async {
   }
 }
 
-List<ExamResult> parseExamResult(String responseBody) {
+List<ExamResult> parseExamResult(String responseBody){
   final parsed = jsonDecode(responseBody).cast<Map<String, dynamic>>();
   return parsed.map<ExamResult>((json) => ExamResult.fromJson(json)).toList();
 }
@@ -408,7 +411,7 @@ List<ExamResult> parseExamResult(String responseBody) {
 Future<int> deleteExamResult(ExamResult examResult) async {
   final response = await http.delete(
     Uri.parse(
-      'http://$ipA:80/api/examresult.php?student_id=${examResult.studentId}&course_id=${examResult.courseId}',
+      'http://$ipA:80/api/examresult.php?student_id=${examResult.studentCode}&course_id=${examResult.courseCode}',
     ),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',

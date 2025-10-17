@@ -1,9 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7/model/student_model.dart';
+import 'package:lab7_103/model/student.dart';
+import 'package:lab7_103/model/exam_result.dart';
+// import 'package:lab7_103/model/exam_result.dart';
 
-String ipA = '192.168.31.33'; // ipconf
+String ipA = '10.10.50.95'; // ipconf
+
+
 
 class EditExamresultScreen extends StatefulWidget {
   final ExamResult? examResult;
@@ -25,9 +29,9 @@ class _EditExamresultScreenState extends State<EditExamresultScreen> {
     print("initState");
     super.initState();
     examResult = widget.examResult!;
-    studentController.text = examResult!.studentId;
-    courseController.text = examResult!.studentName;
-    pointController.text = examResult!.examPoint;
+    studentController.text = examResult!.studentCode;
+    courseController.text = examResult!.courseCode;
+    pointController.text = examResult!.examScore;
   }
 
   @override
@@ -39,10 +43,10 @@ class _EditExamresultScreenState extends State<EditExamresultScreen> {
           IconButton(
             onPressed: () async {
               int rt = await updateExamResult(
-                examResult!.studentId,
-                examResult!.studentName,
+                examResult!.studentCode,
+                examResult!.courseCode,
                 pointController.text,
-                examResult!.courseId,
+                examResult!.examScore,
               );
               if (rt != 0) {
                 Navigator.pop(context);
@@ -91,26 +95,26 @@ class _EditExamresultScreenState extends State<EditExamresultScreen> {
 }
 
 Future<int> updateExamResult(
-  String studentId,
-  String studentName,
+  String studentCode,
+  String courseCode,
   String examPoint,
-  String courseId,
+  String examScore,
 ) async {
   final response = await http.put(
     Uri.parse(
-      'http://$ipA:80/api/examresult.php?student_code=$studentId&course_id=$courseId',
+      'http://$ipA:80/api/examresult.php?student_code=$studentCode&course_id=$examScore',
     ),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'student_id': studentId,
-      'student_name': studentName,
+      'student_id': studentCode,
+      'student_name': courseCode,
       'point': examPoint,
     }),
   );
-  print('id : ${studentId}');
-  print('courseid : ${courseId}');
+  print('id : ${studentCode}');
+  print('examScore : ${examScore}');
   print('examPoint : ${examPoint}');
   print("Status: ${response.statusCode}");
   print("Body: ${response.body}");

@@ -2,11 +2,15 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7/app_screen/course/add_course_screen.dart';
-import 'package:lab7/app_screen/course/edit_course_screen.dart';
-import 'package:lab7/model/student_model.dart';
+import 'package:lab7_103/screen/course/add_course_screen.dart';
+import 'package:lab7_103/screen/course/edit_course_screen.dart';
+import 'package:lab7_103/model/course.dart';
 
-String ipA = '192.168.31.33'; // ipconf
+String ipA = '10.10.50.95'; // ipconf
+
+
+
+
 
 class CourseScreen extends StatefulWidget {
   static const routeName = '/course';
@@ -88,7 +92,7 @@ class _CourseScreenState extends State<CourseScreen> {
                               return ListTile(
                                 title: Text(snapshot.data![index].courseName),
                                 subtitle: Text(
-                                  '${snapshot.data![index].courseId} - ${snapshot.data![index].courseCredit} หน่วยกิต',
+                                  '${snapshot.data![index].courseCode} - ${snapshot.data![index].credit} หน่วยกิต',
                                 ),
                                 trailing: Wrap(
                                   children: [
@@ -114,7 +118,7 @@ class _CourseScreenState extends State<CourseScreen> {
                                               AlertDialog(
                                             title: const Text('Confirm Delete'),
                                             content: Text(
-                                              "Do you want to delete: ${snapshot.data![index].courseId}?",
+                                              "Do you want to delete: ${snapshot.data![index].courseCode}?",
                                             ),
                                             actions: <Widget>[
                                               TextButton(
@@ -225,7 +229,7 @@ List<Course> parseCourse(String responseBody) {
 Future<int> deleteCourse(Course course) async {
   final response = await http.delete(
     Uri.parse(
-      'http://$ipA:80/api/course.php?course_id=${course.courseId}',
+      'http://$ipA:80/api/course.php?course_id=${course.courseCode}',
     ),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',

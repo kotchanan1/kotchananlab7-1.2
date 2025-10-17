@@ -1,10 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:lab7_103/model/course.dart';
 // import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7/model/student_model.dart';
+import 'package:lab7_103/model/student.dart';
+import 'package:lab7_103/model/course.dart';
 
-String ipA = '192.168.31.33'; // ipconf
+String ipA = '10.10.50.95'; // ipconf
+
+
+///
 
 class AddCourseScreen extends StatefulWidget {
   const AddCourseScreen({super.key});
@@ -20,7 +25,7 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
   @override
   void initState() {
     print("initState"); // for test
-    course = Course(courseId: "", courseName: "", courseCredit: "");
+    course = Course(courseCode: "", courseName: "",credit:"" );
     super.initState();
   }
 
@@ -34,9 +39,9 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
             onPressed: () async {
               int rt = await addCourse(
                 Course(
-                  courseId: codeController.text,
+                  courseCode: codeController.text,
                   courseName: nameController.text,
-                  courseCredit: creditController.text,
+                  credit: creditController.text,
                 ),
               );
               print(rt);
@@ -86,31 +91,22 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
   }
 }
 
-Future<int> addCourse(Course course) async {
+Future<int> addCourse(Course course) async { 
   final response = await http.post(
     Uri.parse('http://${ipA}:80/api/course.php'),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'course_id': course.courseId,
+      'course_code': course.courseCode,
       'course_name': course.courseName,
-      'course_credit': course.courseCredit,
-    }),
+      'credit': course.credit,
+    }), 
   );
   if (response.statusCode == 200) {
-    // If the server did return a 200 OK response,
-    // then parse the JSON.
-    print(course.courseId);
-    print(course.courseName);
-    print(course.courseCredit);
     return response.statusCode;
   } else {
-    // If the server did not return a 200 OK response,
-    // then throw an exception.
-    print(course.courseId);
-    print(course.courseName);
-    print(course.courseCredit);
-    throw Exception('Failed to update course.');
+    throw Exception('Failed to delete course (Status: ${response.statusCode})');
   }
+ 
 }
